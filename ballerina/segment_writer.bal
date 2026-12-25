@@ -34,6 +34,12 @@ isolated function writeSegment(map<json> seg, EdiSegSchema segMap, EdiContext co
             sIndex += 1;
             continue;
         }
+        json fieldValue = seg.get(fieldSchema.tag);
+        if fieldSchema.required && !isSpaceFilledField(segMap, sIndex)
+            && (fieldValue is () || (fieldValue is string && fieldValue.trim().length() == 0)) {
+            // A null or whitespace-only value carries no data, so it does not satisfy `required`.
+            return error Error(string `Required field is not provided. Segment: ${segMap.tag}, Field: ${fieldSchema.tag}`);
+        }
         if !fieldSchema.repeat && fieldSchema.components.length() > 0 {
             string|error componentGroupText = writeComponentGroup(seg.get(fieldSchema.tag), segMap, fieldSchema, context);
             if componentGroupText is error {
