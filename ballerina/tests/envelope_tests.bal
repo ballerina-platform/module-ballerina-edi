@@ -405,7 +405,7 @@ function testIsa02AndIsa04() returns error? {
     json result = check fromEdiString(isaSegment, schema);
     map<json> msg = check result.ensureType();
     map<json> isa = check msg["InterchangeControlHeader"].ensureType();
-    // Whitespace-only required fields must parse without error and store as string.
+    // Space-filled ISA02 and ISA04 must parse without error and store as string.
     test:assertEquals(isa["ISA02__AuthorizationInformation"], "");
     test:assertEquals(isa["ISA04__SecurityInformation"], "");
     // Other fields parsed correctly.
@@ -413,6 +413,20 @@ function testIsa02AndIsa04() returns error? {
     test:assertEquals(isa["ISA06__InterchangeSenderID"], "VIMLY");
     test:assertEquals(isa["ISA08__InterchangeReceiverID"], "MAGNACARE");
     test:assertEquals(isa["ISA13__InterchangeControlNumber"], "000213133");
+
+    // The space-filled values are written back without error.
+    string written = check toEdiString(result, schema);
+    test:assertTrue(written.startsWith("ISA*00**00**ZZ*VIMLY"), written);
+
+    // An ISA02 that is absent altogether is still rejected.
+    json|Error missingIsa02 = fromEdiString("ISA*00**00*          *ZZ*VIMLY *ZZ*MAGNACARE *260415*2028*^*00501*000213133*0*P*:~", schema);
+    test:assertTrue(missingIsa02 is Error
+        && missingIsa02.message().startsWith("Required field is not provided. Field: ISA02__AuthorizationInformation"));
+
+    // The exception covers ISA02 and ISA04 only: any other required ISA element must carry a value.
+    json|Error blankSender = fromEdiString("ISA*00*          *00*          *ZZ*      *ZZ*MAGNACARE *260415*2028*^*00501*000213133*0*P*:~", schema);
+    test:assertTrue(blankSender is Error
+        && blankSender.message().startsWith("Required field is not provided. Field: ISA06__InterchangeSenderID"));
 }
 
 // =============================================================================

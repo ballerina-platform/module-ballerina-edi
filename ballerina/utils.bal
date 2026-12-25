@@ -384,6 +384,13 @@ isolated function serializeSimpleType(SimpleType v, EdiSchema schema, int fixedL
     return fixedLength > 0 ? addPadding(sv, fixedLength) : sv;
 }
 
+// X12 ISA02 (authorization information) and ISA04 (security information) are mandatory
+// elements that are filled with spaces when their qualifier is "00". They are identified
+// by segment code and position, so any tag naming convention works.
+isolated function isSpaceFilledField(EdiSegSchema segSchema, int fieldIndex) returns boolean {
+    return segSchema.code == "ISA" && (fieldIndex == 2 || fieldIndex == 4);
+}
+
 isolated function addPadding(string value, int requiredLength) returns string {
     string paddedValue = value;
     int lengthDiff = requiredLength - value.length();

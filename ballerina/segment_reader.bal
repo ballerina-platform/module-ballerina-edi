@@ -44,7 +44,10 @@ isolated function readSegment(EdiSegSchema segMapping, string[] fields, EdiSchem
         // string fieldText = fields[fieldNumber + 1];
         string fieldText = fields[fieldNumber];
         if fieldText.trim().length() == 0 {
-            if fieldMapping.required && fieldText.length() == 0 {
+            // A field that holds only whitespace carries no value, so it does not satisfy
+            // `required` (the component reader applies the same rule). The X12 ISA02 and
+            // ISA04 elements are the exception: they are mandatory and space-filled.
+            if fieldMapping.required && (fieldText.length() == 0 || !isSpaceFilledField(segMapping, fieldNumber)) {
                 return error Error(string `Required field is not provided. Field: ${fieldMapping.tag}, Segment: ${segMapping.code}`);
             } else {
                 if schema.preserveEmptyFields {
